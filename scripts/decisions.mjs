@@ -534,21 +534,30 @@ export async function checkRecord(record, { policy, policyDigest, schema, file, 
   // entries out of time order, an entry captured after the decision was recorded, or a
   // closing price captured after the event began. It does NOT establish that a plausible history is
   // genuine, and a record that passes it must not be reported as showing the movement was observed.
+  // Compare at full fractional precision: Date.parse truncates to milliseconds, which would hide a
+  // sub-millisecond reversal that the schema's timestamp pattern permits.
+  const tsCmp = (a, b) => {
+    const split = (x) => { const m = /\.(\d+)/.exec(x); return [Date.parse(x), m ? m[1] : ""]; };
+    const [ta, fa] = split(a), [tb, fb] = split(b);
+    if (ta !== tb) return ta < tb ? -1 : 1;
+    const w = Math.max(fa.length, fb.length);
+    const x = fa.padEnd(w, "0"), y = fb.padEnd(w, "0");
+    return x === y ? 0 : x < y ? -1 : 1;
+  };
   const history = d.market.lineHistory;
   if (Array.isArray(history)) {
     for (let i = 0; i < history.length; i++) {
-      const t = Date.parse(history[i].capturedAt);
-      if (i > 0 && t < Date.parse(history[i - 1].capturedAt)) {
+      if (i > 0 && tsCmp(history[i].capturedAt, history[i - 1].capturedAt) < 0) {
         at("line-history-impossible", `line history entry ${i} was captured before entry ${i - 1}`);
         break;
       }
-      if (t > Date.parse(d.recordedAt)) {
+      if (tsCmp(history[i].capturedAt, d.recordedAt) > 0) {
         at("line-history-impossible", `line history entry ${i} was captured after the decision was recorded`);
         break;
       }
     }
   }
-  if (record.outcome?.closingCapturedAt && Date.parse(record.outcome.closingCapturedAt) > Date.parse(d.event.eventStartsAt)) {
+  if (record.outcome?.closingCapturedAt && tsCmp(record.outcome.closingCapturedAt, d.event.eventStartsAt) > 0) {
     at("line-history-impossible", "the closing price is stamped after the event started, so it cannot be an observed close");
   }
 

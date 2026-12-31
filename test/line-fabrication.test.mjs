@@ -38,6 +38,13 @@ test("3. a closing price captured after the event started is a finding", async (
   r.outcome.closingCapturedAt = "2026-08-08T22:30:00-04:00";
   assert.ok(fires(await run(r))); // outside the digest, so no redigest
 });
+test("5. sub-millisecond reversal in the history is a finding", async () => {
+  const r = await load("DEC-20260809-001.json");
+  const h = findHistory(r);
+  h[0].capturedAt = "2026-08-09T13:00:00.0009-04:00";
+  h[1].capturedAt = "2026-08-09T13:00:00.0001-04:00";
+  assert.ok(fires(await run(redigest(r))));
+});
 test("4. CONTROL: the shipped examples raise no such finding", async () => {
   for (const n of ["DEC-20260809-001.json", "DEC-20260808-005.json"]) assert.ok(!fires(await run(await load(n))));
 });
