@@ -102,6 +102,7 @@ export const FINDING_RULES = {
   "settled-before-decided": "record.results-separated",
   "outcome-without-digest": "record.no-silent-revision",
   "clv-mismatch": "line.clv-computed",
+  "line-history-impossible": "line.no-fabricated-movement",
 };
 
 /**
@@ -151,6 +152,7 @@ export const SUPPLIED_RULES = [
   "line.staleness-checked",
   "line.clv-computed",
   "line.movement-recorded",
+  "line.no-fabricated-movement",
   // The record's structure and provenance fields.
   "odds.conversion-exact",
   "odds.quote-provenance",
@@ -525,6 +527,29 @@ export async function checkRecord(record, { policy, policyDigest, schema, file, 
       at("guarantee-language", `the record's prose claims certainty: '${phrase}'`);
       break;
     }
+  }
+
+  // --- Line history: structural impossibilities only ---------------------------------------------
+  // line.no-fabricated-movement. This catches a history that cannot be a record of observed prices:
+  // entries out of time order, an entry captured after the quote it is supposed to precede, or a
+  // closing price captured after the event began. It does NOT establish that a plausible history is
+  // genuine, and a record that passes it must not be reported as showing the movement was observed.
+  const history = d.market.lineHistory;
+  if (Array.isArray(history)) {
+    for (let i = 0; i < history.length; i++) {
+      const t = Date.parse(history[i].capturedAt);
+      if (i > 0 && t < Date.parse(history[i - 1].capturedAt)) {
+        at("line-history-impossible", `line history entry ${i} was captured before entry ${i - 1}`);
+        break;
+      }
+      if (t > Date.parse(d.market.capturedAt)) {
+        at("line-history-impossible", `line history entry ${i} was captured after the quote it precedes`);
+        break;
+      }
+    }
+  }
+  if (record.outcome?.closingCapturedAt && Date.parse(record.outcome.closingCapturedAt) > Date.parse(d.event.eventStartsAt)) {
+    at("line-history-impossible", "the closing price is stamped after the event started, so it cannot be an observed close");
   }
 
   // --- Settlement ------------------------------------------------------------------------------

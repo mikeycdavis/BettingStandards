@@ -58,8 +58,8 @@ const BASELINE = {
   recommended: 3,
   forbidden: 23,
   manualReview: 8,
-  evaluatedRules: 41,
-  fullyMachineRepresentedStandards: 13,
+  evaluatedRules: 42,
+  fullyMachineRepresentedStandards: 14,
   verdict: "COMPLIANT",
   score: 94,
 };
@@ -111,7 +111,7 @@ test("8 rules are manual-review, and none is claimed as machine-evaluated", () =
   }
 });
 
-test("coverage is 41 of 51 rules — truthful, not complete", () => {
+test("coverage is 42 of 51 rules — truthful, not complete", () => {
   assert.equal(EVALUATED_RULES.length, BASELINE.evaluatedRules);
   assert.ok(
     EVALUATED_RULES.length < rules.length,
