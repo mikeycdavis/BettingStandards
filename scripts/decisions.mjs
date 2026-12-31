@@ -531,7 +531,7 @@ export async function checkRecord(record, { policy, policyDigest, schema, file, 
 
   // --- Line history: structural impossibilities only ---------------------------------------------
   // line.no-fabricated-movement. This catches a history that cannot be a record of observed prices:
-  // entries out of time order, an entry captured after the quote it is supposed to precede, or a
+  // entries out of time order, an entry captured after the decision was recorded, or a
   // closing price captured after the event began. It does NOT establish that a plausible history is
   // genuine, and a record that passes it must not be reported as showing the movement was observed.
   const history = d.market.lineHistory;
@@ -542,8 +542,8 @@ export async function checkRecord(record, { policy, policyDigest, schema, file, 
         at("line-history-impossible", `line history entry ${i} was captured before entry ${i - 1}`);
         break;
       }
-      if (t > Date.parse(d.market.capturedAt)) {
-        at("line-history-impossible", `line history entry ${i} was captured after the quote it precedes`);
+      if (t > Date.parse(d.recordedAt)) {
+        at("line-history-impossible", `line history entry ${i} was captured after the decision was recorded`);
         break;
       }
     }

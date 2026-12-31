@@ -28,7 +28,7 @@ test("1. a line history that runs backwards in time is a finding", async () => {
   [h[0].capturedAt, h[1].capturedAt] = [h[1].capturedAt, h[0].capturedAt];
   assert.ok(fires(await run(redigest(r))));
 });
-test("2. a history entry captured after the decision's own quote is a finding", async () => {
+test("2. a history entry captured after the decision was recorded is a finding", async () => {
   const r = await load("DEC-20260809-001.json");
   findHistory(r)[1].capturedAt = "2026-08-09T18:00:00-04:00";
   assert.ok(fires(await run(redigest(r))));
