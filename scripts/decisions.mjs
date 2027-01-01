@@ -544,9 +544,21 @@ export async function checkRecord(record, { policy, policyDigest, schema, file, 
     const x = fa.padEnd(w, "0"), y = fb.padEnd(w, "0");
     return x === y ? 0 : x < y ? -1 : 1;
   };
+  // The schema pattern is lexical, and Date.parse rolls a nonexistent date (2026-02-30) over to a real one,
+  // so a timestamp that names no real instant is rejected here rather than compared.
+  const realTs = (x) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-](\d{2}):(\d{2}))$/.exec(x ?? "");
+    if (!m) return false;
+    const [y, mo, da, h, mi, se, oh = 0, om = 0] = m.slice(1).map(Number);
+    return mo >= 1 && mo <= 12 && da >= 1 && da <= new Date(Date.UTC(y, mo, 0)).getUTCDate() && h <= 23 && mi <= 59 && se <= 59 && oh <= 23 && om <= 59;
+  };
   const history = d.market.lineHistory;
   if (Array.isArray(history)) {
     for (let i = 0; i < history.length; i++) {
+      if (!realTs(history[i].capturedAt)) {
+        at("line-history-impossible", `line history entry ${i} has a timestamp that is not a real date and time`);
+        break;
+      }
       if (i > 0 && tsCmp(history[i].capturedAt, history[i - 1].capturedAt) < 0) {
         at("line-history-impossible", `line history entry ${i} was captured before entry ${i - 1}`);
         break;
@@ -557,7 +569,9 @@ export async function checkRecord(record, { policy, policyDigest, schema, file, 
       }
     }
   }
-  if (record.outcome?.closingCapturedAt && tsCmp(record.outcome.closingCapturedAt, d.event.eventStartsAt) > 0) {
+  if (record.outcome?.closingCapturedAt && !realTs(record.outcome.closingCapturedAt)) {
+    at("line-history-impossible", "the closing capture timestamp is not a real date and time");
+  } else if (record.outcome?.closingCapturedAt && tsCmp(record.outcome.closingCapturedAt, d.event.eventStartsAt) > 0) {
     at("line-history-impossible", "the closing price is stamped after the event started, so it cannot be an observed close");
   }
 

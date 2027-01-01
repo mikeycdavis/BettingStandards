@@ -91,6 +91,6 @@ the partial is generous. It detects only structural impossibilities — a histor
 impossible; prices are not cross-checked. An invented but plausible price history passes it
 entirely. The catalog's assurance note says it MUST NOT be reported as establishing that line movement
 is genuine. The evaluator checks timestamps only: a line history out of time order, an entry captured after
-the decision's recorded time, or a closing price stamped after the event began is reported as
+the decision's recorded time, a closing price stamped after the event began, or a timestamp that names no real date (such as 2026-02-30) is reported as
 `line-history-impossible`. Prices are not cross-checked, so an inconsistent price with consistent
 timestamps passes. A pass means no impossibility was found, never that the movement was observed.

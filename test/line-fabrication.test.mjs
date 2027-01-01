@@ -45,6 +45,16 @@ test("5. sub-millisecond reversal in the history is a finding", async () => {
   h[1].capturedAt = "2026-08-09T13:00:00.0001-04:00";
   assert.ok(fires(await run(redigest(r))));
 });
+test("6. an impossible calendar date in the history is a finding", async () => {
+  const r = await load("DEC-20260809-001.json");
+  findHistory(r)[0].capturedAt = "2026-02-30T09:00:00-04:00";
+  assert.ok(fires(await run(redigest(r))));
+});
+test("7. an impossible calendar date in the closing capture is a finding", async () => {
+  const r = await load("DEC-20260808-005.json");
+  r.outcome.closingCapturedAt = "2026-13-01T10:00:00-04:00";
+  assert.ok(fires(await run(r)));
+});
 test("4. CONTROL: the shipped examples raise no such finding", async () => {
   for (const n of ["DEC-20260809-001.json", "DEC-20260808-005.json"]) assert.ok(!fires(await run(await load(n))));
 });
