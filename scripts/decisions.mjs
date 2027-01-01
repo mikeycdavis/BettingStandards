@@ -549,11 +549,14 @@ export async function checkRecord(record, { policy, policyDigest, schema, file, 
   const realTs = (x) => {
     const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-](\d{2}):(\d{2}))$/.exec(x ?? "");
     if (!m) return false;
-    const [y, mo, da, h, mi, se, oh = 0, om = 0] = m.slice(1).map(Number);
-    return mo >= 1 && mo <= 12 && da >= 1 && da <= new Date(Date.UTC(y, mo, 0)).getUTCDate() && h <= 23 && mi <= 59 && se <= 59 && oh <= 23 && om <= 59;
+    const [y, mo, da, h, mi, se, oh = 0, om = 0] = m.slice(1).map((v) => Number(v ?? 0));
+    return mo >= 1 && mo <= 12 && da >= 1 && da <= [31, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1] && h <= 23 && mi <= 59 && se <= 59 && oh <= 23 && om <= 59;
   };
   const history = d.market.lineHistory;
-  if (Array.isArray(history)) {
+  const recordedReal = realTs(d.recordedAt);
+  if (Array.isArray(history) && !recordedReal) {
+    at("line-history-impossible", "the decision's recordedAt is not a real date and time, so the history cannot be ordered against it");
+  } else if (Array.isArray(history)) {
     for (let i = 0; i < history.length; i++) {
       if (!realTs(history[i].capturedAt)) {
         at("line-history-impossible", `line history entry ${i} has a timestamp that is not a real date and time`);
@@ -571,6 +574,8 @@ export async function checkRecord(record, { policy, policyDigest, schema, file, 
   }
   if (record.outcome?.closingCapturedAt && !realTs(record.outcome.closingCapturedAt)) {
     at("line-history-impossible", "the closing capture timestamp is not a real date and time");
+  } else if (record.outcome?.closingCapturedAt && !realTs(d.event.eventStartsAt)) {
+    at("line-history-impossible", "the event's eventStartsAt is not a real date and time, so the closing capture cannot be ordered against it");
   } else if (record.outcome?.closingCapturedAt && tsCmp(record.outcome.closingCapturedAt, d.event.eventStartsAt) > 0) {
     at("line-history-impossible", "the closing price is stamped after the event started, so it cannot be an observed close");
   }
