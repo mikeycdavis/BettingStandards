@@ -80,6 +80,7 @@ export const EVALUATED_RULES = [
   "line.staleness-checked",
   "line.clv-computed",
   "line.movement-recorded",
+  "line.no-fabricated-movement",
   // Established by the record's structure and provenance fields.
   "odds.conversion-exact",
   "odds.quote-provenance",

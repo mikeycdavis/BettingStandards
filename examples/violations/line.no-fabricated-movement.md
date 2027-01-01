@@ -18,7 +18,7 @@ An unobserved price is recorded as **absent**. Absence is a fact; an estimate in
 
 Detected as a finding bound to `line.no-fabricated-movement`, at error severity.
 
-**What the check does not establish.** Detects only structural impossibilities — a history whose timestamps or prices are inconsistent with the record around them. An invented but plausible price history passes this check entirely. It MUST NOT be reported as establishing that line movement is genuine.
+**What the check does not establish.** Detects only structural impossibilities — a history whose timestamps are impossible (out of time order, captured after the decision was recorded, or a closing price stamped after the event began). Prices are not cross-checked. An invented but plausible price history passes this check entirely. It MUST NOT be reported as establishing that line movement is genuine.
 
 ## If it fires
 

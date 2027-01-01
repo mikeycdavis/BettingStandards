@@ -102,6 +102,7 @@ export const FINDING_RULES = {
   "settled-before-decided": "record.results-separated",
   "outcome-without-digest": "record.no-silent-revision",
   "clv-mismatch": "line.clv-computed",
+  "line-history-impossible": "line.no-fabricated-movement",
 };
 
 /**
@@ -151,6 +152,7 @@ export const SUPPLIED_RULES = [
   "line.staleness-checked",
   "line.clv-computed",
   "line.movement-recorded",
+  "line.no-fabricated-movement",
   // The record's structure and provenance fields.
   "odds.conversion-exact",
   "odds.quote-provenance",
@@ -525,6 +527,57 @@ export async function checkRecord(record, { policy, policyDigest, schema, file, 
       at("guarantee-language", `the record's prose claims certainty: '${phrase}'`);
       break;
     }
+  }
+
+  // --- Line history: structural impossibilities only ---------------------------------------------
+  // line.no-fabricated-movement. This catches a history that cannot be a record of observed prices:
+  // entries out of time order, an entry captured after the decision was recorded, or a
+  // closing price captured after the event began. It does NOT establish that a plausible history is
+  // genuine, and a record that passes it must not be reported as showing the movement was observed.
+  // Compare at full fractional precision: Date.parse truncates to milliseconds, which would hide a
+  // sub-millisecond reversal that the schema's timestamp pattern permits.
+  const tsCmp = (a, b) => {
+    const split = (x) => { const m = /\.(\d+)/.exec(x); return [Date.parse(x), m ? m[1] : ""]; };
+    const [ta, fa] = split(a), [tb, fb] = split(b);
+    if (ta !== tb) return ta < tb ? -1 : 1;
+    const w = Math.max(fa.length, fb.length);
+    const x = fa.padEnd(w, "0"), y = fb.padEnd(w, "0");
+    return x === y ? 0 : x < y ? -1 : 1;
+  };
+  // The schema pattern is lexical, and Date.parse rolls a nonexistent date (2026-02-30) over to a real one,
+  // so a timestamp that names no real instant is rejected here rather than compared.
+  const realTs = (x) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-](\d{2}):(\d{2}))$/.exec(x ?? "");
+    if (!m) return false;
+    const [y, mo, da, h, mi, se, oh = 0, om = 0] = m.slice(1).map((v) => Number(v ?? 0));
+    return mo >= 1 && mo <= 12 && da >= 1 && da <= [31, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1] && h <= 23 && mi <= 59 && se <= 59 && oh <= 23 && om <= 59;
+  };
+  const history = d.market.lineHistory;
+  const recordedReal = realTs(d.recordedAt);
+  if (Array.isArray(history) && !recordedReal) {
+    at("line-history-impossible", "the decision's recordedAt is not a real date and time, so the history cannot be ordered against it");
+  } else if (Array.isArray(history)) {
+    for (let i = 0; i < history.length; i++) {
+      if (!realTs(history[i].capturedAt)) {
+        at("line-history-impossible", `line history entry ${i} has a timestamp that is not a real date and time`);
+        break;
+      }
+      if (i > 0 && tsCmp(history[i].capturedAt, history[i - 1].capturedAt) < 0) {
+        at("line-history-impossible", `line history entry ${i} was captured before entry ${i - 1}`);
+        break;
+      }
+      if (tsCmp(history[i].capturedAt, d.recordedAt) > 0) {
+        at("line-history-impossible", `line history entry ${i} was captured after the decision was recorded`);
+        break;
+      }
+    }
+  }
+  if (record.outcome?.closingCapturedAt && !realTs(record.outcome.closingCapturedAt)) {
+    at("line-history-impossible", "the closing capture timestamp is not a real date and time");
+  } else if (record.outcome?.closingCapturedAt && !realTs(d.event.eventStartsAt)) {
+    at("line-history-impossible", "the event's eventStartsAt is not a real date and time, so the closing capture cannot be ordered against it");
+  } else if (record.outcome?.closingCapturedAt && tsCmp(record.outcome.closingCapturedAt, d.event.eventStartsAt) > 0) {
+    at("line-history-impossible", "the closing price is stamped after the event started, so it cannot be an observed close");
   }
 
   // --- Settlement ------------------------------------------------------------------------------
