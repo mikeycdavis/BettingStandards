@@ -1,6 +1,10 @@
 # Changelog
 
-## 2.0.0 — 2026-08-26
+## 2.0.0 — unreleased
+
+**Status: unreleased.** `VERSION` reads 2.0.0, but 2.0.0 has not been released or tagged; the release
+and tag are held by the owner. The date this heading previously carried, 2026-08-26, was the date the
+entry was drafted, not a release date.
 
 **2.0.0 corrects external-target policy ownership.** Previous releases could evaluate a target's
 decision records against **BettingStandards' own** betting thresholds, producing false-positive
@@ -8,11 +12,23 @@ compliance and inflated coverage. External decision evaluation now requires the 
 betting policy explicitly. As a consequence, several previously accepted CLI and programmatic
 invocations reject a missing policy context rather than returning an unauthoritative result.
 
-**Normative standards: unchanged.** Every standard, rule, level, severity, assurance value and
-verdict term is byte-identical to `v1.0.0`. **Evaluator semantics and the public invocation
-contract: breaking.** Those two facts are separate and both are load-bearing — a major version is
-exactly where a reader would expect the standards to have moved, so the claim that they did not is
-made mechanically by `test/baseline.test.mjs` rather than asserted here.
+**Normative standards: not byte-identical to `v1.0.0` any more.** The set of standards, rules, levels,
+severities and verdict terms is unchanged from `v1.0.0`, and `test/baseline.test.mjs` pins their counts
+(21 standards, 51 rules, 25 required, 3 recommended, 23 forbidden). Two normative texts were reworded
+after the entry below was first written, in pull request 41 (issue 35): the assurance note of
+`line.no-fabricated-movement` in `rules/line.json`, and the matching paragraph of
+`standards/15-line-movement.md`. Both now say the rule checks timestamps only and that prices are not
+cross-checked. The same change made `line.no-fabricated-movement` an evaluated rule (evaluated rules
+41 to 42, fully machine-represented standards 13 to 14, both pinned in `test/baseline.test.mjs`) through
+a new finding, `line-history-impossible`. Its `assurance` stays `partial`. The counts are mechanical;
+byte-identity of the normative files is not, because the baseline test pins counts, not file bytes.
+**Evaluator semantics and the public invocation contract: breaking.** Those facts are separate and all
+are load-bearing — a major version is exactly where a reader would expect the standards to have moved,
+and they moved only in the two ways above.
+
+**Not evaluated, by decision.** `integrity.no-standard-weakening` (decision D-15, recorded 2027-01-02)
+stays `manual-review` with `assurance: none` and reports not-evaluated. No detector or attestation path
+exists for it yet, so a passing run never shows it as met.
 
 ### The public lineage
 
@@ -205,11 +221,14 @@ moved.
 
 ### Unchanged
 
-Every standard, every rule, and every level, severity, disposition and assurance value; the verdict
-vocabulary; the scoring; the exit-code meanings. `test/baseline.test.mjs` pins the published shape
-and `version` is the only field in it that moved — 21 standards, 51 rules at 25/3/23, 23
-non-exemptible prohibitions, 8 manual-review, 41 evaluated, 13 fully machine-represented,
-`COMPLIANT` at 94.
+The set of standards and rules, and every level, severity and disposition; the verdict vocabulary; the
+scoring; the exit-code meanings. Two normative texts were reworded after this entry was first written
+(`rules/line.json` and `standards/15-line-movement.md`, in pull request 41), so the standards are not
+byte-identical to `v1.0.0`; see the first section of this entry. `test/baseline.test.mjs` pins the
+published shape, and three fields in it moved: `version`, and, in pull request 41, `evaluatedRules` 41
+to 42 and `fullyMachineRepresentedStandards` 13 to 14. The rest is as `v1.0.0` shipped it — 21
+standards, 51 rules at 25/3/23, 23 non-exemptible prohibitions, 8 manual-review, `COMPLIANT` at 94 —
+and it passes. The suite at main `2e5e63f` is 315 tests, all passing in a Docker run on 2027-01-02.
 
 ### Why a major rather than a minor
 

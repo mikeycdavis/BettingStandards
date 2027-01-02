@@ -1,8 +1,9 @@
 /**
  * The v1.0.0 baseline.
  *
- * WHY THIS FILE EXISTS. Everything asserted here was true when v1.0.0 shipped, and every number was
- * arrived at deliberately. Left as prose in a release note, a baseline drifts: a rule gets added
+ * WHY THIS FILE EXISTS. Everything asserted here was true when v1.0.0 shipped, except the two numbers
+ * that moved later and are named below, and every number was arrived at deliberately. Left as prose
+ * in a release note, a baseline drifts: a rule gets added
  * without an inventory entry, coverage creeps up because a lexical heuristic was quietly counted as
  * evaluation, a prohibition loses its non-exemptible flag in a refactor. None of those announces
  * itself, and each makes the framework claim slightly more than it can support.
@@ -37,14 +38,18 @@ const rules = [...catalog.rules.values()];
 /**
  * The published shape.
  *
- * `version` moved to 2.0.0 for the target-policy correction (ADR 0008), and it is the ONLY field
- * that moved. Every other number below is the one v1.0.0 shipped with, still passing.
+ * `version` moved to 2.0.0 for the target-policy correction (ADR 0008). Two other numbers moved after
+ * that, in pull request 41 (issue 35): `evaluatedRules` 41 to 42 and `fullyMachineRepresentedStandards`
+ * 13 to 14, because `line.no-fabricated-movement` became an evaluated rule. Every other number below is
+ * the one v1.0.0 shipped with, still passing.
  *
  * THE MAJOR IS THE POINT OF THIS ASSERTION, not an inflated minor. Three documented invocation
  * surfaces now reject calls v1.0.0 accepted, and `checkDecisions({ dir })` throws where it returned
- * a result. The standards themselves did not move — and because a major version is exactly where a
- * reader would expect them to have moved, the claim that they did not has to be mechanical rather
- * than asserted. That is what every line below this one is for.
+ * a result. The set of standards and rules did not change — and because a major version is exactly
+ * where a reader would expect it to have, that claim has to be mechanical rather than asserted. What
+ * is mechanical here is the counts and levels below, not the bytes of the standards files: this test
+ * does not detect a reworded standard or rule note, as pull request 41 showed. That is what every line
+ * below this one is for, and no more.
  *
  * The lineage a consumer can actually resolve is v1.0.0 → v2.0.0. `v1.0.1` was tagged locally and
  * never pushed, so no consumer ever had it; CHANGELOG.md says so rather than quietly renumbering
