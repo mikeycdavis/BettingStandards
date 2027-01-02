@@ -221,11 +221,14 @@ moved.
 
 ### Unchanged
 
-Every standard, every rule, and every level, severity, disposition and assurance value; the verdict
-vocabulary; the scoring; the exit-code meanings. `test/baseline.test.mjs` pins the published shape
-and `version` is the only field in it that moved — 21 standards, 51 rules at 25/3/23, 23
-non-exemptible prohibitions, 8 manual-review, 41 evaluated, 13 fully machine-represented,
-`COMPLIANT` at 94.
+The set of standards and rules, and every level, severity and disposition; the verdict vocabulary; the
+scoring; the exit-code meanings. Two normative texts were reworded after this entry was first written
+(`rules/line.json` and `standards/15-line-movement.md`, in pull request 41), so the standards are not
+byte-identical to `v1.0.0`; see the first section of this entry. `test/baseline.test.mjs` pins the
+published shape, and three fields in it moved: `version`, and, in pull request 41, `evaluatedRules` 41
+to 42 and `fullyMachineRepresentedStandards` 13 to 14. The rest is as `v1.0.0` shipped it — 21
+standards, 51 rules at 25/3/23, 23 non-exemptible prohibitions, 8 manual-review, `COMPLIANT` at 94 —
+and it passes. The suite at main `2e5e63f` is 315 tests, all passing in a Docker run on 2027-01-02.
 
 ### Why a major rather than a minor
 
